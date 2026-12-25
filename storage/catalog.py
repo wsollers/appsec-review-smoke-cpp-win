@@ -240,7 +240,7 @@ def initialize(path):
                 (
                     "staging",
                     "upcoming_patch.json",
-                    '{"unannounced_map":"titan_shipyard","internal_storage_upstream":"http://storage:8090","feature_flags":{"udp_diag_console":true}}',
+                    '{"unannounced_map":"harbor_station","internal_storage_upstream":"http://storage:8090","feature_flags":{"udp_diag_console":true}}',
                     "studio",
                     1796400000,
                 ),

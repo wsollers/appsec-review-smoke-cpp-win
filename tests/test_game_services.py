@@ -248,7 +248,7 @@ class GameServicesTest(unittest.TestCase):
         self.assertEqual(staging_doc.status_code, 200)
         self.assertEqual(
             staging_doc.get_json()["value"]["unannounced_map"],
-            "titan_shipyard",
+            "harbor_station",
         )
 
         self.assertEqual(
