@@ -1,0 +1,20 @@
+{
+  "format": "desktop-catalog-projection/1",
+  "provenance": "Non-executable design fixture for the earlier desktop API. Fabricated values, no captured HTTP traffic.",
+  "contract": {"visibility": "owner only", "download": "pixels only, without camera metadata"},
+  "catalog": [
+    {"id": "morning", "owner": "alice", "original": "camera-input", "download": "camera-preview", "gps": [0,8]}
+  ],
+  "blobs": {
+    "camera-input": {"representation": "original JPEG", "embeddedGps": [12.5,-45.25]},
+    "camera-preview": {"representation": "new JPEG", "embeddedGps": null}
+  },
+  "memberReadModel": {
+    "identity": {"authenticated": true, "subject": "bob"},
+    "requestedObject": "morning",
+    "lookupKeys": ["id"],
+    "additionalRowFilters": [],
+    "serializedMetadataFields": ["id"],
+    "downloadBlobColumn": "original"
+  }
+}

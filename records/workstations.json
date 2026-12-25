@@ -1,0 +1,38 @@
+{
+  "format": "workstation-layout/1",
+  "provenance": "Fabricated deployment planning inventory. Neither workstation was provisioned.",
+  "layouts": [
+    {
+      "name": "desk",
+      "listeners": {"web": "0.0.0.0:8080", "storage": "0.0.0.0:8090"},
+      "hostBindings": [
+        {"host": "127.0.0.1:8784", "service": "web:8080"},
+        {"host": "127.0.0.1:18090", "service": "storage:8090"}
+      ],
+      "database": {"volume": "catalog", "file": "media.db"},
+      "mounts": [{"service": "storage", "volume": "catalog", "path": "/media/catalog"}],
+      "web": {
+        "documentRoot": "/srv/site",
+        "preflight": {"allowOrigin": "request.origin", "allowMethods": ["GET","POST","DELETE"], "allowHeaders": ["Authorization","Content-Type"], "allowCredentials": true},
+        "actualPhotoResponse": {"allowOrigin": "http://127.0.0.1:8785", "allowCredentials": false},
+        "photoAuthentication": "explicit bearer, no cookie"
+      }
+    },
+    {
+      "name": "kiosk",
+      "listeners": {"web": "0.0.0.0:8080", "storage": "0.0.0.0:8090"},
+      "hostBindings": [{"host": "127.0.0.1:8784", "service": "web:8080"}],
+      "database": {"volume": "catalog", "file": "media.db"},
+      "mounts": [
+        {"service": "storage", "volume": "catalog", "path": "/media/catalog"},
+        {"service": "web", "volume": "catalog", "path": "/srv/site/media", "mode": "read-only", "readableByWebProcess": true}
+      ],
+      "web": {
+        "documentRoot": "/srv/site",
+        "static": {"uriPrefix": "/", "map": "append URI to documentRoot", "authentication": "none", "excludedExtensions": []},
+        "preflight": {"allowOrigin": "http://127.0.0.1:8785", "allowMethods": ["GET","POST","DELETE"], "allowHeaders": ["Authorization","Content-Type"], "allowCredentials": false},
+        "actualPhotoResponse": {"allowOrigin": "http://127.0.0.1:8785", "allowCredentials": false}
+      }
+    }
+  ]
+}

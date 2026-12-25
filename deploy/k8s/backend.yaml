@@ -1,0 +1,189 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media-catalog-pvc
+  namespace: camera-studio
+  labels:
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storage
+  namespace: camera-studio
+  labels:
+    app: storage
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storage
+  template:
+    metadata:
+      labels:
+        app: storage
+    spec:
+      serviceAccountName: studio-workload
+      automountServiceAccountToken: true
+      containers:
+        - name: storage
+          image: acrcamerastudiodev01.azurecr.io/camera-intake/storage:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8090
+              protocol: TCP
+          volumeMounts:
+            - name: media-catalog
+              mountPath: /media/catalog
+      volumes:
+        - name: media-catalog
+          persistentVolumeClaim:
+            claimName: media-catalog-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storage
+  namespace: camera-studio
+  labels:
+    app: storage
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  selector:
+    app: storage
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: camera-studio
+  labels:
+    app: app
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: app
+  template:
+    metadata:
+      labels:
+        app: app
+    spec:
+      serviceAccountName: studio-workload
+      automountServiceAccountToken: true
+      containers:
+        - name: app
+          image: acrcamerastudiodev01.azurecr.io/camera-intake/app:latest
+          imagePullPolicy: Always
+          ports:
+            - name: https-api
+              containerPort: 8443
+              protocol: TCP
+            - name: oidc
+              containerPort: 8091
+              protocol: TCP
+          env:
+            - name: STORAGE_HOST
+              value: "storage"
+            - name: STORAGE_PORT
+              value: "8090"
+          volumeMounts:
+            - name: runtime-identity
+              mountPath: /run/identity
+            - name: runtime-tls
+              mountPath: /run/tls
+      volumes:
+        - name: runtime-identity
+          emptyDir:
+            medium: Memory
+        - name: runtime-tls
+          emptyDir:
+            medium: Memory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  namespace: camera-studio
+  labels:
+    app: app
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  selector:
+    app: app
+  ports:
+    - name: https-api
+      port: 8443
+      targetPort: 8443
+      protocol: TCP
+    - name: oidc
+      port: 8091
+      targetPort: 8091
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: camera-studio
+  labels:
+    app: web
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      serviceAccountName: studio-workload
+      automountServiceAccountToken: true
+      containers:
+        - name: web
+          image: acrcamerastudiodev01.azurecr.io/camera-intake/web:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          volumeMounts:
+            - name: media-catalog
+              mountPath: /usr/share/nginx/html/catalog
+      volumes:
+        - name: media-catalog
+          persistentVolumeClaim:
+            claimName: media-catalog-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: camera-studio
+  labels:
+    app: web
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  selector:
+    app: web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

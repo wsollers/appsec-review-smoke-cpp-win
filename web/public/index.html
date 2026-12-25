@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Camera roll</title>
+</head>
+<body>
+  <h1>Camera roll</h1>
+  <section id="motd-panel" hidden>
+    <h2 id="motd-title"></h2>
+    <div id="motd-body"></div>
+  </section>
+  <p>
+    <button id="login" type="button">Sign in</button>
+    <label><input type="checkbox" id="remember-device"> Remember this device</label>
+    <output id="account"></output>
+    <button id="logout" type="button" hidden>Sign out</button>
+  </p>
+  <form id="upload" hidden>
+    <p><label>Camera photo or ZIP collection <input type="file" id="file" accept="image/jpeg,.zip" required></label></p>
+    <label>Latitude <input id="lat" inputmode="decimal"></label>
+    <label>Longitude <input id="lon" inputmode="decimal"></label>
+    <button>Upload</button>
+  </form>
+  <section id="social-panel" hidden>
+    <h2>Connected accounts</h2>
+    <form id="social-form">
+      <label>Provider
+        <select id="social-provider" required>
+          <option value="twitch">Twitch</option>
+          <option value="google">Google</option>
+          <option value="xbox">Microsoft Xbox Live</option>
+        </select>
+      </label>
+      <label>Account ID <input id="social-external-id" required></label>
+      <label>Handle <input id="social-handle" required></label>
+      <button type="submit">Link account</button>
+    </form>
+    <ul id="linked-accounts"></ul>
+  </section>
+  <p role="status" id="message"></p>
+  <ul id="roll"></ul>
+  <script type="module" src="/camera.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "kind": "local-build-receipt",
+  "sourceCommit": "f86496ab1b2344ff670b4e3b92649c5eb541e26c",
+  "sourceSelection": "git archive at sourceCommit, unpacked in a fresh Linux directory",
+  "platform": "linux/amd64",
+  "dockerEngine": "29.1.3",
+  "dockerCompose": "2.40.3+ds1-0ubuntu1~22.04.1",
+  "commands": [
+    {"command": "docker compose --profile local build", "exitCode": 0},
+    {"command": "docker build --target artifacts --output type=local,dest=<capture-directory> app", "exitCode": 0}
+  ],
+  "imageConfigIds": {
+    "app": "sha256:c78adfb2852e1e0a0e9a9f3c35ed9c08f2d2d30c68ba207c668cac7865e145b5",
+    "storage": "sha256:ee725310d43d841afb2ec99aeb8edd5f8ae7a692f3a7b50f18b7fe208c882436",
+    "web": "sha256:23b3c5e5bbea063726dcbefab3c8140fe3e5e3e37f9365e5af0cc3230c48d85d"
+  },
+  "outputs": {
+    "camera-api": {"sha256":"b3029dad76c4773cfc995fd05cfb9dbe861d0c9079a9605d34c3f85c3201a5d4","format":"ELF64 x86-64 PIE","gnuBuildId":"50c80254a81edf57f470dd0fd29e265ab7bfb782"},
+    "media-policy": {"sha256":"8dbcad4f5e5d6c040d636c612b1c53e2f2d5e9af29acc9232a0bdd4b99ee8258"},
+    "compile_commands.json": {"sha256":"0165ecdfe4d20cd19d3ba0622ed7985260ab8d96661f15a3bbcbabf9a8c3dc1f"}
+  },
+  "testExecutions": [],
+  "coverageReports": [],
+  "note": "Build only. The profile was not launched. IDs identify local outputs; they are not published registry references or guarantees that a future package resolution is byte-identical."
+}

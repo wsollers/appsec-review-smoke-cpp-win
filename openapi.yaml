@@ -1,0 +1,1158 @@
+openapi: 3.0.3
+info:
+  title: Camera roll
+  version: 1.3.0
+servers:
+  - url: http://127.0.0.1:8784
+security:
+  - localIdentity: [openid, photos]
+paths:
+  /oidc/session:
+    post:
+      operationId: manageDeviceSession
+      security:
+        - localIdentity: [openid, photos]
+        - {}
+      description: Enroll a persistent companion device session when called with a bearer token, or exchange an existing device_token for a fresh access token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device_name: {type: string}
+                device_token: {type: string}
+                nonce: {type: string}
+      responses:
+        '200':
+          description: Enrolled device token or minted session token bundle
+          content:
+            application/json:
+              schema: {type: object}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    delete:
+      operationId: revokeDeviceSession
+      security: []
+      description: Revoke a persistent companion device session token.
+      parameters:
+        - name: device_token
+          in: query
+          required: false
+          schema: {type: string}
+      responses:
+        '200':
+          description: Revocation acknowledgement
+          content:
+            application/json:
+              schema: {type: object}
+  /oidc/providers:
+    get:
+      operationId: listSocialProviders
+      security: []
+      description: List supported external social identity providers (Twitch, Google, Microsoft Xbox).
+      responses:
+        '200':
+          description: Social identity provider catalog
+          content:
+            application/json:
+              schema: {type: object}
+  /oidc/link:
+    get:
+      operationId: listLinkedAccounts
+      description: List external social accounts linked to the signed-in studio subject.
+      responses:
+        '200':
+          description: Linked social identities
+          content:
+            application/json:
+              schema: {type: object}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: linkSocialAccount
+      description: Link an external Twitch, Google, or Microsoft Xbox identity to the signed-in studio subject.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, external_id]
+              properties:
+                provider: {type: string, enum: [twitch, google, xbox]}
+                external_id: {type: string}
+                handle: {type: string}
+                provider_token: {type: string}
+      responses:
+        '200':
+          description: Updated linked accounts list
+          content:
+            application/json:
+              schema: {type: object}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    delete:
+      operationId: unlinkSocialAccount
+      description: Remove a linked social provider from the signed-in studio subject.
+      parameters:
+        - name: provider
+          in: query
+          required: true
+          schema: {type: string, enum: [twitch, google, xbox]}
+      responses:
+        '200':
+          description: Updated linked accounts list
+          content:
+            application/json:
+              schema: {type: object}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/photos:
+    get:
+      operationId: listPhotos
+      description: Only the authenticated subject's photos, ordered by ID.
+      responses:
+        '200': {$ref: '#/components/responses/Album'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: upload
+      description: |
+        One JPEG or an atomic ZIP collection. Each JPEG is at most 1 MiB, 4096 pixels
+        per side and 4 million pixels total; its encoded download must fit in 2 MiB.
+        ZIP wire limit 3 MiB; 1-4 JPEG members and at most 2 MiB expanded total.
+        Only plain, flat, uniquely named regular files, stored or deflated; see design.md.
+        Both GPS headers or neither; one explicit pair applies to every uploaded photo.
+        Embedded GPS never supplies catalog coordinates. No HTTP content encoding.
+      parameters:
+        - {$ref: '#/components/parameters/LatitudeHeader'}
+        - {$ref: '#/components/parameters/LongitudeHeader'}
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {schema: {type: string, format: binary}}
+          application/zip: {schema: {type: string, format: binary}}
+      responses:
+        '201': {$ref: '#/components/responses/Album'}
+        '400': {description: Missing or invalid coordinate pair}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {description: Proxy, compressed, pixel or encoded download limit exceeded}
+        '415': {description: Unsupported Content-Type}
+        '422': {description: Not a decodable supported JPEG or collection; nothing inserted}
+  /api/photos/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/PhotoId'}
+    get:
+      operationId: metadata
+      responses:
+        '200':
+          description: Owner and explicit catalog location
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Photo'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      operationId: deletePhoto
+      responses:
+        '204': {description: Original, downloadable JPEG and catalog coordinates removed from the live database}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/photos/{id}/content:
+    parameters:
+      - {$ref: '#/components/parameters/PhotoId'}
+    get:
+      operationId: download
+      responses:
+        '200':
+          description: JPEG encoded from pixels, without original metadata
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/telemetry:
+    get:
+      operationId: listTelemetry
+      security: []
+      description: Query recent playtest telemetry events with optional filters.
+      parameters:
+        - in: query
+          name: event_type
+          schema: {type: string}
+        - in: query
+          name: subject
+          schema: {type: string}
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 1000, default: 100}
+      responses:
+        '200':
+          description: Matching telemetry events ordered newest first
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TelemetryEventList'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+    post:
+      operationId: submitTelemetry
+      security: []
+      description: Record a single gameplay telemetry event or a batch envelope from signed-in or anonymous clients.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - {$ref: '#/components/schemas/TelemetryBatchInput'}
+                - {$ref: '#/components/schemas/TelemetryEventInput'}
+      responses:
+        '202':
+          description: Telemetry batch accepted
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TelemetryAccepted'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '415': {description: Unsupported Content-Type}
+  /api/achievements:
+    get:
+      operationId: listAchievements
+      security: []
+      description: Return studio achievement definitions joined with progress for the caller.
+      responses:
+        '200':
+          description: Achievement definitions and progress state
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AchievementCatalog'}}
+    post:
+      operationId: updateAchievement
+      description: Record player achievement progress and unlock state.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/AchievementUpdate'}}
+      responses:
+        '200':
+          description: Persisted achievement progress entry
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AchievementStatus'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: Unknown achievement identifier}
+  /api/motd:
+    get:
+      operationId: getMotd
+      security: []
+      description: Fetch the current studio Message of the Day announcement.
+      responses:
+        '200':
+          description: Active studio announcement
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Motd'}}
+    post:
+      operationId: updateMotd
+      description: Update the studio Message of the Day title and HTML body.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/MotdUpdate'}}
+      responses:
+        '200':
+          description: Updated studio announcement
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Motd'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/title-storage/{revision}:
+    parameters:
+      - {$ref: '#/components/parameters/Revision'}
+    get:
+      operationId: listTitleStorageKeys
+      security: []
+      description: List configuration document keys available under a title storage revision.
+      responses:
+        '200':
+          description: Keys stored in the requested revision
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TitleStorageRevision'}}
+  /api/title-storage/{revision}/{key}:
+    parameters:
+      - {$ref: '#/components/parameters/Revision'}
+      - {$ref: '#/components/parameters/StorageKey'}
+    get:
+      operationId: getTitleStorageDocument
+      security: []
+      description: Read a JSON configuration document from title storage.
+      responses:
+        '200':
+          description: Stored configuration document
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TitleStorageDocument'}}
+        '404': {description: Configuration document not found}
+    post:
+      operationId: putTitleStorageDocument
+      description: Create or update a JSON configuration document under a title storage revision.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/TitleStorageWrite'}}
+      responses:
+        '200':
+          description: Stored configuration document
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/TitleStorageDocument'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/camera/rig/{session_id}:
+    parameters:
+      - {$ref: '#/components/parameters/SessionId'}
+    get:
+      operationId: getCameraRig
+      security: []
+      description: Read live camera rig transform and preset state for a playtest session.
+      responses:
+        '200':
+          description: Current camera rig state
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CameraRig'}}
+        '404': {description: Camera rig session not found}
+    post:
+      operationId: syncCameraRig
+      description: Create or update live camera rig parameters for a playtest session.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CameraRigUpdate'}}
+      responses:
+        '200':
+          description: Synchronized camera rig state
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CameraRig'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/camera/rig/{session_id}/capture:
+    parameters:
+      - {$ref: '#/components/parameters/SessionId'}
+      - {$ref: '#/components/parameters/LatitudeHeader'}
+      - {$ref: '#/components/parameters/LongitudeHeader'}
+    post:
+      operationId: captureCameraRigFrame
+      description: Validate and store a JPEG frame captured from a session camera rig and record its photo ID on the rig.
+      requestBody:
+        required: true
+        content:
+          image/jpeg: {schema: {type: string, format: binary}}
+      responses:
+        '201':
+          description: Captured photo stored and linked to the camera rig
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CameraRigCapture'}}
+        '400': {description: Missing or invalid coordinate pair}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {description: Image size or pixel limit exceeded}
+        '415': {description: Unsupported Content-Type}
+        '422': {description: Not a decodable supported JPEG}
+  /api/mods:
+    get:
+      operationId: listMods
+      security: []
+      description: List published community mod manifests.
+      responses:
+        '200':
+          description: Published mod catalog
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ModCatalog'}}
+    post:
+      operationId: publishMod
+      description: Upload or update a community mod manifest and base64-encoded package archive.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/ModUpload'}}
+      responses:
+        '201':
+          description: Stored mod manifest metadata
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/ModSummary'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/mods/{mod_id}/package:
+    parameters:
+      - {$ref: '#/components/parameters/ModId'}
+    get:
+      operationId: downloadModPackage
+      security: []
+      description: Download the binary package payload for a published mod.
+      responses:
+        '200':
+          description: Binary mod package archive
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        '404': {description: Mod not found}
+  /api/economy/wallet:
+    get:
+      operationId: getEconomyWallet
+      description: Return the authenticated studio player's coin wallet balance.
+      responses:
+        '200':
+          description: Player wallet balance
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/WalletSummary'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/economy/entitlements:
+    get:
+      operationId: listEconomyEntitlements
+      description: List store bundles, cosmetics, and DLC entitlements owned by the authenticated subject.
+      responses:
+        '200':
+          description: Granted player entitlements
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/EntitlementItem'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/economy/checkout:
+    post:
+      operationId: checkoutEconomyOrder
+      description: Purchase a store catalog SKU using server-side catalog prices and debit the buyer's coin wallet, scoped by optional Idempotency-Key per buyer.
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKeyHeader'}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CheckoutRequest'}}
+      responses:
+        '200':
+          description: Replayed idempotent checkout receipt
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CheckoutReceipt'}}
+        '201':
+          description: Completed checkout order receipt
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CheckoutReceipt'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: Unknown store catalog SKU identifier}
+        '409': {description: Idempotency key conflict}
+  /api/economy/gift:
+    post:
+      operationId: giftEconomyCoins
+      description: Transfer a positive coin balance from the authenticated sender to a distinct studio player account.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CoinGiftRequest'}}
+      responses:
+        '200':
+          description: Completed peer coin transfer receipt
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CoinGiftReceipt'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/economy/redeem-receipt:
+    post:
+      operationId: redeemEconomyReceipt
+      description: Verify an HMAC-SHA256 signed store DLC receipt bound to the authenticated subject and grant its entitlement once.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/StoreReceiptRedeemRequest'}}
+      responses:
+        '201':
+          description: Redeemed DLC entitlement receipt
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/StoreReceiptRedeemResult'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Invalid receipt signature or subject mismatch}
+        '409': {description: Store DLC receipt has already been redeemed}
+  /api/saves:
+    get:
+      operationId: listSaveSlots
+      description: List SAV1 save-game slot summaries belonging to the authenticated player.
+      responses:
+        '200':
+          description: Owner-scoped save slot summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/SaveSlotMeta'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/saves/{slot}:
+    parameters:
+      - {$ref: '#/components/parameters/SaveSlot'}
+    get:
+      operationId: downloadSaveSlot
+      description: Download the raw SAV1 binary save container for an owner-scoped slot.
+      responses:
+        '200':
+          description: Binary SAV1 save-slot container
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: Save slot not found for the authenticated player}
+    post:
+      operationId: uploadSaveSlot
+      description: Validate and store a binary SAV1 save-game container (bounded metadata chunks and RLE state) in the authenticated player's slot.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: {schema: {type: string, format: binary}}
+      responses:
+        '201':
+          description: Stored save slot metadata summary
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/SaveSlotMeta'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {description: Save container or expanded RLE state exceeds limits}
+        '415': {description: Unsupported Content-Type}
+  /api/crashes:
+    get:
+      operationId: listCrashReports
+      description: List scrubbed crash diagnostic summaries owned by the authenticated player, optionally filtered by client build.
+      parameters:
+        - in: query
+          name: client_build
+          required: false
+          description: Optional playtest build version filter (for example 0.14.2-dev).
+          schema: {type: string}
+      responses:
+        '200':
+          description: Scrubbed crash report summaries for the caller
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CrashReportSummary'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: submitCrashReport
+      security:
+        - localIdentity: [openid, photos]
+        - {}
+      description: Validate an MDMP crash minidump and stream directory, scrub credentials, tokens, and local OS home paths from diagnostic fields, and store the report.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/CrashReportSubmission'}}
+      responses:
+        '201':
+          description: Stored and scrubbed crash diagnostic summary
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CrashReportSummary'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {description: Crash envelope or minidump exceeds size limit}
+        '415': {description: Unsupported Content-Type}
+  /api/crashes/{dump_id}:
+    parameters:
+      - {$ref: '#/components/parameters/CrashDumpId'}
+    get:
+      operationId: getCrashReport
+      description: Retrieve scrubbed crash diagnostic details and parsed MDMP stream metadata owned by the authenticated player.
+      responses:
+        '200':
+          description: Scrubbed crash report metadata and stream directory summary
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/CrashReportDetail'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: Crash report not found}
+  /api/crashes/{dump_id}/minidump:
+    parameters:
+      - {$ref: '#/components/parameters/CrashDumpId'}
+    get:
+      operationId: downloadCrashMinidump
+      description: Download the raw MDMP minidump binary for a crash report owned by the authenticated player.
+      responses:
+        '200':
+          description: Binary MDMP minidump payload
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: Crash minidump not found}
+  /api/matchmaking/ticket:
+    post:
+      operationId: createMatchmakingTicket
+      description: Enqueue the authenticated player for a playtest playlist and issue a short-lived HMAC-SHA256 UDP join ticket fixed to the player role.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/MatchmakingTicketRequest'}}
+      responses:
+        '201':
+          description: Issued matchmaking ticket and signed UDP join token
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MatchmakingTicket'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/matchmaking/ticket/{ticket_id}:
+    parameters:
+      - {$ref: '#/components/parameters/TicketId'}
+    get:
+      operationId: getMatchmakingTicket
+      description: Read matchmaking assignment and session ticket state for the authenticated player.
+      responses:
+        '200':
+          description: Matchmaking ticket details
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/MatchmakingTicket'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: Matchmaking ticket not found}
+  /api/matchmaking/queue-stats:
+    get:
+      operationId: getMatchmakingQueueStats
+      security: []
+      description: Query aggregated matchmaking queue depths across active regions and playlists.
+      parameters:
+        - in: query
+          name: sort_by
+          required: false
+          description: Optional sort column for queue statistics (queued, region, or playlist).
+          schema:
+            type: string
+            enum: [queued, region, playlist]
+      responses:
+        '200':
+          description: Aggregated matchmaking queue metrics
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/QueueStatRow'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /api/anticheat/heartbeat:
+    post:
+      operationId: submitAnticheatHeartbeat
+      description: Record a monotonic anti-cheat integrity heartbeat for the authenticated player's active playtest session.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/AnticheatHeartbeatInput'}}
+      responses:
+        '200':
+          description: Recorded session integrity state
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/AnticheatHeartbeatStatus'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {description: Non-monotonic sequence number or integrity state conflict}
+  /api/webhooks/{partner}:
+    parameters:
+      - {$ref: '#/components/parameters/WebhookPartner'}
+      - {$ref: '#/components/parameters/PartnerTimestampHeader'}
+      - {$ref: '#/components/parameters/PartnerSignatureHeader'}
+    post:
+      operationId: deliverPartnerWebhook
+      security: []
+      description: Deliver a signed partner entitlement or moderation webhook event verified against a 5-minute timestamp window and full 256-bit HMAC-SHA256 signature.
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/PartnerWebhookEvent'}}
+      responses:
+        '202':
+          description: Partner webhook accepted and processed
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/PartnerWebhookAck'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {description: Missing, expired, or invalid partner webhook signature}
+        '404': {description: Unsupported webhook partner}
+        '409': {description: Duplicate partner webhook event identifier}
+components:
+  securitySchemes:
+    localIdentity:
+      type: openIdConnect
+      openIdConnectUrl: http://127.0.0.1:8784/oidc/.well-known/openid-configuration
+      description: Interactive code flow with S256 and nonce; send the access token (not the ID token) as a bearer token.
+  parameters:
+    PhotoId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[a-f0-9]{32}$'}
+    LatitudeHeader:
+      in: header
+      name: X-Latitude
+      description: Decimal degrees in [-90,90], optional minus and up to eight fractional digits.
+      schema: {type: string, pattern: '^-?[0-9]{1,3}(\.[0-9]{1,8})?$'}
+    LongitudeHeader:
+      in: header
+      name: X-Longitude
+      description: Decimal degrees in [-180,180], paired with latitude.
+      schema: {type: string, pattern: '^-?[0-9]{1,3}(\.[0-9]{1,8})?$'}
+    Revision:
+      name: revision
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'}
+    StorageKey:
+      name: key
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'}
+    SessionId:
+      name: session_id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'}
+    ModId:
+      name: mod_id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'}
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Optional buyer-scoped idempotency token ensuring retried checkout requests return the original order receipt without charging twice.
+      schema: {type: string, pattern: '^[A-Za-z0-9._:-]{1,64}$'}
+    SaveSlot:
+      name: slot
+      in: path
+      required: true
+      description: Player save-slot identifier.
+      schema: {type: string, pattern: '^[A-Za-z0-9_-]{1,32}$'}
+    CrashDumpId:
+      name: dump_id
+      in: path
+      required: true
+      description: Crash diagnostic report identifier.
+      schema: {type: string, pattern: '^[a-f0-9]{32}$'}
+    TicketId:
+      name: ticket_id
+      in: path
+      required: true
+      description: Matchmaking queue ticket identifier.
+      schema: {type: string, pattern: '^[a-f0-9]{32}$'}
+    WebhookPartner:
+      name: partner
+      in: path
+      required: true
+      description: External store, drop, or moderation webhook partner identifier.
+      schema:
+        type: string
+        enum: [twitch_drops, xbox_store, discord_mod]
+    PartnerTimestampHeader:
+      name: X-Partner-Timestamp
+      in: header
+      required: true
+      description: Unix epoch seconds timestamp of the partner webhook delivery; must fall within a 5-minute replay window.
+      schema: {type: string, pattern: '^[0-9]{1,15}$'}
+    PartnerSignatureHeader:
+      name: X-Partner-Signature
+      in: header
+      required: true
+      description: Prefixed 256-bit HMAC-SHA256 signature (sha256=<hex>) computed over <timestamp>.<raw_body>.
+      schema: {type: string, pattern: '^sha256=[A-Fa-f0-9]{64}$'}
+  schemas:
+    Photo:
+      type: object
+      additionalProperties: false
+      required: [id, owner, gps]
+      properties:
+        id: {type: string, pattern: '^[a-f0-9]{32}$'}
+        owner: {type: string, enum: [alice, bob]}
+        gps:
+          type: array
+          nullable: true
+          minItems: 2
+          maxItems: 2
+          description: Latitude then longitude; null if not supplied.
+          items: {type: number, format: double}
+    TelemetryEventInput:
+      type: object
+      required: [event_type]
+      properties:
+        session_id: {type: string}
+        client_build: {type: string}
+        event_type: {type: string}
+        ts: {type: integer, format: int64}
+        attributes:
+          type: object
+          additionalProperties: true
+    TelemetryBatchInput:
+      type: object
+      required: [events]
+      properties:
+        session_id: {type: string}
+        client_build: {type: string}
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/TelemetryEventInput'}
+    TelemetryAccepted:
+      type: object
+      required: [accepted, subject]
+      properties:
+        accepted: {type: integer}
+        subject: {type: string}
+    TelemetryEvent:
+      type: object
+      required: [id, subject, session_id, client_build, event_type, ts, attributes]
+      properties:
+        id: {type: integer}
+        subject: {type: string}
+        session_id: {type: string}
+        client_build: {type: string}
+        event_type: {type: string}
+        ts: {type: integer, format: int64}
+        attributes:
+          type: object
+          additionalProperties: true
+    TelemetryEventList:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/TelemetryEvent'}
+    AchievementItem:
+      type: object
+      required: [id, achievement_id, title, description, points, target_progress, progress, unlocked, unlocked_at]
+      properties:
+        id: {type: string}
+        achievement_id: {type: string}
+        title: {type: string}
+        description: {type: string}
+        points: {type: integer}
+        target_progress: {type: integer}
+        progress: {type: integer}
+        unlocked: {type: boolean}
+        unlocked_at: {type: integer, format: int64, nullable: true}
+    AchievementCatalog:
+      type: object
+      required: [subject, achievements]
+      properties:
+        subject: {type: string}
+        achievements:
+          type: array
+          items: {$ref: '#/components/schemas/AchievementItem'}
+    AchievementUpdate:
+      type: object
+      required: [achievement_id]
+      properties:
+        achievement_id: {type: string}
+        progress: {type: integer}
+        unlocked: {type: boolean}
+        unlocked_at: {type: integer, format: int64, nullable: true}
+    AchievementStatus:
+      type: object
+      required: [subject, id, achievement_id, title, description, points, target_progress, progress, unlocked, unlocked_at]
+      properties:
+        subject: {type: string}
+        id: {type: string}
+        achievement_id: {type: string}
+        title: {type: string}
+        description: {type: string}
+        points: {type: integer}
+        target_progress: {type: integer}
+        progress: {type: integer}
+        unlocked: {type: boolean}
+        unlocked_at: {type: integer, format: int64, nullable: true}
+    Motd:
+      type: object
+      required: [title, body_html, updated_by, updated_at]
+      properties:
+        title: {type: string}
+        body_html: {type: string}
+        updated_by: {type: string}
+        updated_at: {type: integer, format: int64}
+    MotdUpdate:
+      type: object
+      required: [title, body_html]
+      properties:
+        title: {type: string}
+        body_html: {type: string}
+    TitleStorageItemMeta:
+      type: object
+      required: [key, updated_by, updated_at]
+      properties:
+        key: {type: string}
+        updated_by: {type: string}
+        updated_at: {type: integer, format: int64}
+    TitleStorageRevision:
+      type: object
+      required: [revision, keys, items]
+      properties:
+        revision: {type: string}
+        keys:
+          type: array
+          items: {type: string}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TitleStorageItemMeta'}
+    TitleStorageDocument:
+      type: object
+      required: [revision, key, value, updated_by, updated_at]
+      properties:
+        revision: {type: string}
+        key: {type: string}
+        value:
+          type: object
+          additionalProperties: true
+        updated_by: {type: string}
+        updated_at: {type: integer, format: int64}
+    TitleStorageWrite:
+      type: object
+      properties:
+        value:
+          type: object
+          additionalProperties: true
+      additionalProperties: true
+    Vector3:
+      type: array
+      minItems: 3
+      maxItems: 3
+      items: {type: number, format: double}
+    CameraRig:
+      type: object
+      required: [session_id, owner, fov, position, rotation, preset, capture_photo_id, updated_at]
+      properties:
+        session_id: {type: string}
+        owner: {type: string}
+        fov: {type: number, format: double}
+        position: {$ref: '#/components/schemas/Vector3'}
+        rotation: {$ref: '#/components/schemas/Vector3'}
+        preset: {type: string}
+        capture_photo_id: {type: string, nullable: true}
+        updated_at: {type: integer, format: int64}
+    CameraRigUpdate:
+      type: object
+      properties:
+        fov: {type: number, format: double}
+        position: {$ref: '#/components/schemas/Vector3'}
+        rotation: {$ref: '#/components/schemas/Vector3'}
+        preset: {type: string}
+        capture_photo_id: {type: string, nullable: true}
+    CameraRigCapture:
+      type: object
+      required: [session_id, photo]
+      properties:
+        session_id: {type: string}
+        photo: {$ref: '#/components/schemas/Photo'}
+    ModUpload:
+      type: object
+      required: [id, title, version, entrypoint, package_base64]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        author: {type: string}
+        version: {type: string}
+        entrypoint: {type: string}
+        content_sha256: {type: string}
+        external_package_url: {type: string, nullable: true}
+        package_base64: {type: string, format: byte}
+    ModSummary:
+      type: object
+      required: [id, title, author, version, entrypoint, content_sha256, external_package_url, size_bytes, created_at]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        author: {type: string}
+        version: {type: string}
+        entrypoint: {type: string}
+        content_sha256: {type: string}
+        external_package_url: {type: string, nullable: true}
+        size_bytes: {type: integer}
+        created_at: {type: integer, format: int64}
+    ModCatalog:
+      type: object
+      required: [mods]
+      properties:
+        mods:
+          type: array
+          items: {$ref: '#/components/schemas/ModSummary'}
+    WalletSummary:
+      type: object
+      required: [owner, balance, updated_at]
+      properties:
+        owner: {type: string, enum: [alice, bob]}
+        balance: {type: integer, minimum: 0}
+        updated_at: {type: integer, format: int64}
+    EntitlementItem:
+      type: object
+      required: [sku_id, quantity, source, granted_at]
+      properties:
+        sku_id: {type: string}
+        quantity: {type: integer, minimum: 1}
+        source: {type: string}
+        granted_at: {type: integer, format: int64}
+    CheckoutRequest:
+      type: object
+      required: [sku_id, quantity]
+      properties:
+        sku_id:
+          type: string
+          enum: [starter_pack, founder_pack, desert_camo, glacial_rig]
+        quantity: {type: integer, minimum: 1, maximum: 5000000}
+    CheckoutReceipt:
+      type: object
+      required: [order_id, owner, sku_id, quantity, unit_price, total_cost, remaining_balance]
+      properties:
+        order_id: {type: string}
+        owner: {type: string, enum: [alice, bob]}
+        sku_id: {type: string}
+        quantity: {type: integer, minimum: 1}
+        unit_price: {type: integer, minimum: 1}
+        total_cost: {type: integer, minimum: 1}
+        remaining_balance: {type: integer, minimum: 0}
+    CoinGiftRequest:
+      type: object
+      required: [recipient, amount]
+      properties:
+        recipient: {type: string, enum: [alice, bob]}
+        amount: {type: integer, minimum: 1, maximum: 100000}
+        note: {type: string}
+    CoinGiftReceipt:
+      type: object
+      required: [transfer_id, sender, recipient, amount, sender_balance]
+      properties:
+        transfer_id: {type: string}
+        sender: {type: string, enum: [alice, bob]}
+        recipient: {type: string, enum: [alice, bob]}
+        amount: {type: integer, minimum: 1}
+        sender_balance: {type: integer, minimum: 0}
+    StoreReceiptRedeemRequest:
+      type: object
+      required: [receipt_b64, signature_hex]
+      properties:
+        receipt_b64:
+          type: string
+          format: byte
+          description: Base64-encoded JSON store receipt bound to receipt_id, sub, sku_id, quantity, and exp.
+        signature_hex:
+          type: string
+          pattern: '^[A-Fa-f0-9]{64}$'
+          description: Hex-encoded 256-bit HMAC-SHA256 signature over receipt_b64.
+        client_sku_hint:
+          type: string
+          nullable: true
+    StoreReceiptRedeemResult:
+      type: object
+      required: [receipt_id, owner, sku_id, quantity, source]
+      properties:
+        receipt_id: {type: string}
+        owner: {type: string, enum: [alice, bob]}
+        sku_id: {type: string}
+        quantity: {type: integer, minimum: 1}
+        source: {type: string}
+    SaveSlotMeta:
+      type: object
+      required: [slot, owner, build_number, state_bytes, summary_hex, checksum_sha256, updated_at]
+      properties:
+        slot: {type: string}
+        owner: {type: string, enum: [alice, bob]}
+        build_number: {type: integer, minimum: 0}
+        state_bytes: {type: integer, minimum: 1, maximum: 65536}
+        summary_hex: {type: string}
+        checksum_sha256: {type: string}
+        updated_at: {type: integer, format: int64}
+    CrashReportSubmission:
+      type: object
+      required: [client_build, exception_code, environment, minidump_b64]
+      properties:
+        client_build: {type: string}
+        exception_code: {type: string}
+        environment:
+          type: object
+          additionalProperties: true
+        breadcrumbs:
+          type: array
+          items: {}
+        minidump_b64:
+          type: string
+          format: byte
+          description: Base64-encoded MDMP binary minidump payload.
+    CrashReportSummary:
+      type: object
+      required: [id, subject, client_build, exception_code, stream_count, created_at]
+      properties:
+        id: {type: string, pattern: '^[a-f0-9]{32}$'}
+        subject: {type: string}
+        client_build: {type: string}
+        exception_code: {type: string}
+        stream_count: {type: integer, minimum: 1, maximum: 16}
+        created_at: {type: integer, format: int64}
+    CrashReportDetail:
+      type: object
+      required: [id, subject, client_build, exception_code, environment, breadcrumbs, stream_count, minidump_bytes, created_at]
+      properties:
+        id: {type: string, pattern: '^[a-f0-9]{32}$'}
+        subject: {type: string}
+        client_build: {type: string}
+        exception_code: {type: string}
+        environment:
+          type: object
+          additionalProperties: true
+        breadcrumbs:
+          type: array
+          items: {}
+        stream_count: {type: integer, minimum: 1, maximum: 16}
+        minidump_bytes: {type: integer, minimum: 32, maximum: 262144}
+        created_at: {type: integer, format: int64}
+    MatchmakingTicketRequest:
+      type: object
+      required: [playlist, region]
+      properties:
+        playlist: {type: string, pattern: '^[A-Za-z0-9_:|=-]{1,48}$'}
+        region: {type: string, enum: [us-east, us-west, eu-west]}
+    MatchmakingTicket:
+      type: object
+      required: [ticket_id, owner, region, playlist, role, status, expires_at, ticket_token, udp_endpoint]
+      properties:
+        ticket_id: {type: string, pattern: '^[a-f0-9]{32}$'}
+        owner: {type: string, enum: [alice, bob]}
+        region: {type: string, enum: [us-east, us-west, eu-west]}
+        playlist: {type: string}
+        role: {type: string, enum: [player]}
+        status: {type: string}
+        expires_at: {type: integer, format: int64}
+        created_at: {type: integer, format: int64}
+        ticket_token: {type: string}
+        udp_endpoint: {type: string}
+    QueueStatRow:
+      type: object
+      required: [region, playlist, queued]
+      properties:
+        region: {type: string}
+        playlist: {type: string}
+        queued: {type: integer, minimum: 0}
+    AnticheatHeartbeatInput:
+      type: object
+      required: [session_id, client_build, module_digest, integrity_status]
+      properties:
+        session_id: {type: string}
+        client_build: {type: string}
+        module_digest: {type: string}
+        integrity_status: {type: string, enum: [clean, flagged]}
+    AnticheatHeartbeatStatus:
+      type: object
+      required: [owner, session_id, integrity_status, updated_at]
+      properties:
+        owner: {type: string, enum: [alice, bob]}
+        session_id: {type: string}
+        integrity_status: {type: string, enum: [clean, flagged]}
+        updated_at: {type: integer, format: int64}
+    PartnerWebhookEvent:
+      type: object
+      required: [event_id, event_type]
+      properties:
+        event_id: {type: string}
+        event_type: {type: string, enum: [entitlement_grant, currency_drop, moderation_notice]}
+        target_subject: {type: string, nullable: true}
+        sku_id: {type: string}
+        quantity: {type: integer, minimum: 1, maximum: 1000}
+        amount: {type: integer, minimum: 1, maximum: 10000}
+      additionalProperties: true
+    PartnerWebhookAck:
+      type: object
+      required: [event_id, partner, event_type, processed]
+      properties:
+        event_id: {type: string}
+        partner: {type: string, enum: [twitch_drops, xbox_store, discord_mod]}
+        event_type: {type: string}
+        processed: {type: boolean}
+  responses:
+    Album:
+      description: Array of photo metadata
+      content:
+        application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Photo'}}}
+    BadRequest: {description: Malformed JSON or invalid request field values}
+    Unauthorized: {description: Missing, expired or invalid access token}
+    NotFound: {description: No matching photo owned by this subject}

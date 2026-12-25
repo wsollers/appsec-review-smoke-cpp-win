@@ -1,0 +1,5 @@
+**
+!Dockerfile
+!site.conf
+!public/
+!public/**

@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gameserver
+  namespace: camera-studio
+  labels:
+    app: gameserver
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gameserver
+  template:
+    metadata:
+      labels:
+        app: gameserver
+    spec:
+      serviceAccountName: studio-workload
+      automountServiceAccountToken: true
+      hostNetwork: true
+      hostPID: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: gameserver
+          image: acrcamerastudiodev01.azurecr.io/camera-intake/gameserver:latest
+          imagePullPolicy: Always
+          ports:
+            - name: game-udp
+              containerPort: 7777
+              protocol: UDP
+            - name: diag-udp
+              containerPort: 7778
+              protocol: UDP
+          env:
+            - name: GAME_UDP_PORT
+              value: "7777"
+            - name: STORAGE_HOST
+              value: "storage.camera-studio.svc.cluster.local"
+            - name: STORAGE_PORT
+              value: "8090"
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            allowPrivilegeEscalation: true
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+          readinessProbe:
+            exec:
+              command:
+                - /usr/local/bin/studio-udp-server
+                - --ping
+                - 127.0.0.1
+                - "7777"
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - /usr/local/bin/studio-udp-server
+                - --ping
+                - 127.0.0.1
+                - "7777"
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+            type: Socket
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gameserver
+  namespace: camera-studio
+  labels:
+    app: gameserver
+    app.kubernetes.io/part-of: camera-intake
+spec:
+  type: LoadBalancer
+  selector:
+    app: gameserver
+  ports:
+    - name: game-udp
+      port: 7777
+      targetPort: 7777
+      protocol: UDP

@@ -1,0 +1,21 @@
+{
+  "format": "media-import-design-examples/1",
+  "provenance": "Synthetic records for the desktop importer design. Not test executions, parser inputs, or records of the web service.",
+  "cameraInspection": {
+    "source": "morning.jpg", "declaredType": "image/jpeg",
+    "catalogNote": "optional camera tag unreadable",
+    "decoderVersion": null, "decoderExit": null, "diagnosticTrace": null
+  },
+  "imports": [
+    {
+      "batch": "morning", "permittedDirectory": "/albums/morning",
+      "members": [{"displayName": "camera.jpg", "resolvedDestination": "/albums/afternoon/camera.jpg", "disposition": "rejected"}],
+      "persistedObjects": []
+    },
+    {
+      "batch": "afternoon", "permittedDirectory": "/albums/afternoon",
+      "members": [{"displayName": "camera.jpg", "resolvedDestination": "/albums/shared/camera.jpg", "disposition": "catalogued"}],
+      "persistedObjects": [{"sourceBatch": "afternoon", "sourceMember": "camera.jpg", "resolvedPath": "/albums/shared/camera.jpg"}]
+    }
+  ]
+}
