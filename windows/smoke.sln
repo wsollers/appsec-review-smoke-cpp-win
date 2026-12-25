@@ -1,0 +1,51 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "smoke_server", "smoke_server.vcxproj", "{95B3FEC0-AF59-5DA1-88B8-CEDF00BDF91B}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "smoke_synthetic", "smoke_synthetic.vcxproj", "{F3A5292A-AEE7-55AA-9C20-BB4CA8CD058C}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "camera-api", "camera-api.vcxproj", "{E2A24E44-4044-5988-B2C5-1A59D1045400}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "studio-udp-server", "studio-udp-server.vcxproj", "{A0ECD722-6C4B-55FE-BE59-C34D6744DA7F}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "media-policy", "media-policy.vcxproj", "{2DF38EFA-5D9F-5179-9A6C-CA17BBC3787C}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "economy-policy", "economy-policy.vcxproj", "{87687B5F-881D-5201-AACD-2C33B30C91B5}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "save-crash-policy", "save-crash-policy.vcxproj", "{A7EF6BAB-A409-57CF-8C39-95ACD528926C}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "matchmaking-policy", "matchmaking-policy.vcxproj", "{F00A8C39-DC7F-5959-A6B8-271A4E6CE050}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "udp-protocol", "udp-protocol.vcxproj", "{31985A0E-8D72-50C8-A18C-1B716950803B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{95B3FEC0-AF59-5DA1-88B8-CEDF00BDF91B}.Release|x64.ActiveCfg = Release|x64
+		{95B3FEC0-AF59-5DA1-88B8-CEDF00BDF91B}.Release|x64.Build.0 = Release|x64
+		{F3A5292A-AEE7-55AA-9C20-BB4CA8CD058C}.Release|x64.ActiveCfg = Release|x64
+		{F3A5292A-AEE7-55AA-9C20-BB4CA8CD058C}.Release|x64.Build.0 = Release|x64
+		{E2A24E44-4044-5988-B2C5-1A59D1045400}.Release|x64.ActiveCfg = Release|x64
+		{E2A24E44-4044-5988-B2C5-1A59D1045400}.Release|x64.Build.0 = Release|x64
+		{A0ECD722-6C4B-55FE-BE59-C34D6744DA7F}.Release|x64.ActiveCfg = Release|x64
+		{A0ECD722-6C4B-55FE-BE59-C34D6744DA7F}.Release|x64.Build.0 = Release|x64
+		{2DF38EFA-5D9F-5179-9A6C-CA17BBC3787C}.Release|x64.ActiveCfg = Release|x64
+		{2DF38EFA-5D9F-5179-9A6C-CA17BBC3787C}.Release|x64.Build.0 = Release|x64
+		{87687B5F-881D-5201-AACD-2C33B30C91B5}.Release|x64.ActiveCfg = Release|x64
+		{87687B5F-881D-5201-AACD-2C33B30C91B5}.Release|x64.Build.0 = Release|x64
+		{A7EF6BAB-A409-57CF-8C39-95ACD528926C}.Release|x64.ActiveCfg = Release|x64
+		{A7EF6BAB-A409-57CF-8C39-95ACD528926C}.Release|x64.Build.0 = Release|x64
+		{F00A8C39-DC7F-5959-A6B8-271A4E6CE050}.Release|x64.ActiveCfg = Release|x64
+		{F00A8C39-DC7F-5959-A6B8-271A4E6CE050}.Release|x64.Build.0 = Release|x64
+		{31985A0E-8D72-50C8-A18C-1B716950803B}.Release|x64.ActiveCfg = Release|x64
+		{31985A0E-8D72-50C8-A18C-1B716950803B}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

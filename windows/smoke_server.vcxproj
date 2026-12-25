@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{95B3FEC0-AF59-5DA1-88B8-CEDF00BDF91B}</ProjectGuid>
+    <RootNamespace>smoke_server</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <CharacterSet>NotSet</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="common.props" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>..\third_party\zlib;..\third_party\cjson;..\third_party\bzip2;..\third_party\lz4\lib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>ntdll.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\src\main.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\request.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\session.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\util.c">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\protocol.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\codec.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\store.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\archive.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\auth.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\src\worker.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\adler32.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\compress.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\crc32.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\deflate.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\gzclose.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\gzlib.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\gzread.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\gzwrite.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\infback.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\inffast.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\inflate.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\inftrees.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\trees.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\uncompr.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\zlib\zutil.c">
+      <ObjectFileName>$(IntDir)zlib\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\cjson\cJSON.c">
+      <ObjectFileName>$(IntDir)cjson\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\bzip2\blocksort.c">
+      <ObjectFileName>$(IntDir)bzip2\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\bzip2\huffman.c">
+      <ObjectFileName>$(IntDir)bzip2\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\bzip2\crctable.c">
+      <ObjectFileName>$(IntDir)bzip2\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\bzip2\randtable.c">
+      <ObjectFileName>$(IntDir)bzip2\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\bzip2\compress.c">
+      <ObjectFileName>$(IntDir)bzip2\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\bzip2\decompress.c">
+      <ObjectFileName>$(IntDir)bzip2\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\bzip2\bzlib.c">
+      <ObjectFileName>$(IntDir)bzip2\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\lz4\lib\lz4.c">
+      <ObjectFileName>$(IntDir)lz4\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\lz4\lib\lz4hc.c">
+      <ObjectFileName>$(IntDir)lz4\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\lz4\lib\lz4frame.c">
+      <ObjectFileName>$(IntDir)lz4\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="..\third_party\lz4\lib\xxhash.c">
+      <ObjectFileName>$(IntDir)lz4\</ObjectFileName>
+    </ClCompile>
+    <ClCompile Include="posix\posix.cpp">
+      <AdditionalIncludeDirectories>posix;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_DECLARE_NONSTDC_NAMES=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ForcedIncludeFiles>libc.h</ForcedIncludeFiles>
+    </ClCompile>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
